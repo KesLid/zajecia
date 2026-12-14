@@ -1,246 +1,91 @@
 ---
-title: "Palmer Penguins – analiza danych i wykresy (42.6)"
+title: "Palmer Penguins – ćwiczenia 42.6"
 author: "KesLid"
 date: "`r Sys.Date()`"
 ---
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(
-  echo = FALSE,
-  warning = FALSE,
-  message = FALSE,
-  fig.align = "center",
-  fig.width = 8,
-  fig.height = 5
-)
-```
-
-```{r img-pingwiny, out.width="45%", fig.align="center", fig.cap="Trzy gatunki pingwinów z Archipelagu Palmera (rys. Allison Horst)."}
-knitr::include_graphics("assets/pingwiny.png", error = FALSE)
-```
-
-## Załadowanie danych
-
-Analiza dotyczy zbioru danych `penguins` z pakietu `palmerpenguins`, który zawiera pomiary trzech gatunków pingwinów (*Adelie*, *Chinstrap*, *Gentoo*) żyjących na trzech wyspach Archipelagu Palmera na Antarktydzie (*Biscoe*, *Dream*, *Torgersen*).
-
-```{r load-data}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
 library(palmerpenguins)
-library(dplyr)
-library(kableExtra)
 library(ggplot2)
-
 data(penguins)
 ```
 
-Zmienne `bill_length_mm` i `bill_depth_mm` opisują odpowiednio długość i głębokość dzioba pingwina:
+## 1. Wykres liniowy: masa ciała a długość płetwy
 
-```{r img-dziub, out.width="40%", fig.align="center", fig.cap="Sposób pomiaru długości i głębokości dzioba (rys. Allison Horst)."}
-knitr::include_graphics("assets/dziub.png", error = FALSE)
-```
-
-W zbiorze danych znajduje się łącznie **`r nrow(penguins)`** pingwinów opisanych przez **`r ncol(penguins)`** zmiennych. Średnia masa ciała wszystkich zmierzonych osobników wynosi **`r round(mean(penguins$body_mass_g, na.rm = TRUE), 1)` g**.
-
-## Informacje wstępne i przetwarzanie danych
-
-### Liczba pingwinów według gatunku
-
-```{r count-species}
-data_species <- penguins %>%
-  count(species, name = "Liczba pingwinów") %>%
-  rename(Gatunek = species)
-
-kable(data_species, caption = "Liczebność poszczególnych gatunków pingwinów") %>%
-  kable_paper(c("striped", "hover"), full_width = FALSE)
-```
-
-### Liczba pingwinów na każdej wyspie
-
-```{r count-island}
-data_island <- penguins %>%
-  count(island, name = "Liczba pingwinów") %>%
-  rename(Wyspa = island)
-
-kable(data_island, caption = "Liczba pingwinów na poszczególnych wyspach") %>%
-  kable_paper(c("striped", "hover"), full_width = FALSE)
-```
-
-### Średnia masa ciała pingwinów (ogółem i według gatunku)
-
-```{r mean-mass}
-srednia_ogolem <- penguins %>%
-  summarise(
-    `Liczba pomiarów` = sum(!is.na(body_mass_g)),
-    `Braki danych (NA)` = sum(is.na(body_mass_g)),
-    `Średnia masa [g]` = round(mean(body_mass_g, na.rm = TRUE), 1),
-    `Odchylenie std. [g]` = round(sd(body_mass_g, na.rm = TRUE), 1)
-  )
-
-kable(srednia_ogolem, caption = "Podsumowanie masy ciała w całym zbiorze") %>%
-  kable_paper(c("striped", "hover"), full_width = FALSE)
-```
-
-```{r mean-mass-species}
-srednia_gatunki <- penguins %>%
-  group_by(species) %>%
-  summarise(
-    Liczba = n(),
-    `Średnia masa [g]` = round(mean(body_mass_g, na.rm = TRUE), 1),
-    `Mediana masy [g]` = round(median(body_mass_g, na.rm = TRUE), 1),
-    .groups = "drop"
-  ) %>%
-  rename(Gatunek = species)
-
-kable(srednia_gatunki, caption = "Średnia masa ciała pingwinów w podziale na gatunki") %>%
-  kable_paper(c("striped", "hover"), full_width = FALSE)
-```
-
-### Pingwiny o masie mniejszej od średniej dla swojego gatunku
-
-```{r below-mean}
-ponizej_sredniej <- penguins %>%
-  group_by(species) %>%
-  mutate(srednia_gatunku = round(mean(body_mass_g, na.rm = TRUE), 1)) %>%
-  ungroup() %>%
-  filter(!is.na(body_mass_g), body_mass_g < srednia_gatunku)
-
-ponizej_sredniej_sorted <- ponizej_sredniej %>%
-  arrange(desc(body_mass_g)) %>%
-  select(
-    Gatunek = species,
-    Wyspa = island,
-    Płeć = sex,
-    `Masa ciała [g]` = body_mass_g,
-    `Średnia gatunku [g]` = srednia_gatunku
-  )
-```
-
-Łącznie **`r nrow(ponizej_sredniej)`** pingwinów ma masę ciała niższą od średniej dla swojego gatunku. Poniższa tabela prezentuje 10 najcięższych spośród nich (uporządkowanych malejąco według masy ciała):
-
-```{r below-mean-table}
-kable(
-  head(ponizej_sredniej_sorted, 10),
-  caption = "Top 10 pingwinów o masie mniejszej od średniej gatunku (sortowanie malejące)"
-) %>%
-  kable_paper(c("striped", "hover"), full_width = FALSE)
-```
-
-## Podstawowe wykresy
-
-### Wykres rozrzutu: masa ciała a długość płetwy
-
-```{r scatter-basic}
-penguins_clean <- penguins %>%
-  filter(!is.na(body_mass_g), !is.na(flipper_length_mm))
-
-ggplot(penguins_clean, aes(x = body_mass_g, y = flipper_length_mm)) +
-  geom_point(color = "#2C7BB6", alpha = 0.75, size = 2.3) +
+```{r wykres-liniowy}
+ggplot(penguins, aes(x = body_mass_g, y = flipper_length_mm)) +
+  geom_line() +
   labs(
-    title = "Zależność między masą ciała a długością płetwy pingwinów",
-    x = "Masa ciała [g]",
-    y = "Długość płetwy [mm]"
+    title = "Zależność między masą ciała a długością płetwy pingwina",
+    x = "Masa ciała (g)",
+    y = "Długość płetwy (mm)"
   ) +
-  theme_minimal(base_size = 12)
+  theme_minimal()
 ```
 
-### Wykres rozrzutu z podziałem na gatunki
+## 2. Histogram masy ciała pingwinów
 
-```{r scatter-species}
-ggplot(penguins_clean, aes(x = body_mass_g, y = flipper_length_mm, colour = species)) +
-  geom_point(alpha = 0.8, size = 2.4) +
-  scale_colour_brewer(palette = "Dark2") +
+```{r histogram-masy}
+ggplot(penguins, aes(x = body_mass_g)) +
+  geom_histogram(bins = 25, fill = "steelblue", color = "white") +
   labs(
-    title = "Masa ciała a długość płetwy według gatunku",
-    x = "Masa ciała [g]",
-    y = "Długość płetwy [mm]",
-    colour = "Gatunek"
-  ) +
-  theme_minimal(base_size = 12)
-```
-
-## Ćwiczenia – wykresy (42.6)
-
-### 1. Wykres liniowy zależności masy ciała i długości płetwy
-
-```{r line-plot}
-ggplot(penguins_clean, aes(x = body_mass_g, y = flipper_length_mm)) +
-  geom_line(color = "#1B7837", linewidth = 0.8, alpha = 0.85) +
-  labs(
-    title = "Wykres liniowy: masa ciała a długość płetwy pingwina",
-    subtitle = "Połączenie kolejnych obserwacji posortowanych wzdłuż osi masy ciała",
-    x = "Masa ciała [g]",
-    y = "Długość płetwy [mm]"
-  ) +
-  theme_minimal(base_size = 12)
-```
-
-### 2. Histogram masy ciała pingwinów
-
-```{r histogram-mass}
-ggplot(penguins_clean, aes(x = body_mass_g)) +
-  geom_histogram(binwidth = 250, fill = "#2B83BA", color = "white", alpha = 0.9) +
-  labs(
-    title = "Rozkład masy ciała pingwinów (histogram)",
-    subtitle = "Szerokość przedziału (bin): 250 g",
-    x = "Masa ciała [g]",
+    title = "Histogram masy ciała pingwinów",
+    x = "Masa ciała (g)",
     y = "Liczba pingwinów"
   ) +
-  theme_minimal(base_size = 12)
+  theme_minimal()
 ```
 
-### 3. Wykres słupkowy liczby pingwinów poszczególnych gatunków
+## 3. Wykres słupkowy liczby pingwinów według gatunku
 
-```{r bar-species}
+```{r wykres-slupkowy}
 ggplot(penguins, aes(x = species, fill = species)) +
-  geom_bar(show.legend = FALSE, width = 0.65) +
-  scale_fill_brewer(palette = "Dark2") +
+  geom_bar(show.legend = FALSE) +
   labs(
     title = "Liczba pingwinów poszczególnych gatunków",
-    x = "Gatunek pingwina",
-    y = "Liczba osobników"
+    x = "Gatunek",
+    y = "Liczba pingwinów"
   ) +
-  theme_minimal(base_size = 12)
+  theme_minimal()
 ```
 
 **Czym różni się wykres słupkowy od histogramu?**
 
-- **Wykres słupkowy** (`geom_bar()`) służy do wizualizacji **zmiennych kategorycznych (jakościowych)** lub dyskretnych (np. gatunek pingwina). Każdy słupek odpowiada osobnej kategorii, dlatego między słupkami występują przerwy, a kolejność słupków można zmieniać.
-- **Histogram** (`geom_histogram()`) służy do wizualizacji rozkładu **zmiennych ilościowych ciągłych** (np. masa ciała w gramach). Zakres wartości dzielony jest na przylegające przedziały (tzw. *biny*), dlatego słupki stykają się ze sobą, a kolejność przedziałów na osi X jest ściśle wyznaczona przez oś liczbową.
+Wykres słupkowy służy do przedstawiania zmiennych kategorycznych (jakościowych), takich jak gatunek pingwina — słupki reprezentują osobne kategorie i są oddzielone przerwami. Histogram służy do zmiennych ilościowych ciągłych (np. masa ciała), które są dzielone na przylegające do siebie przedziały (biny), więc słupki stykają się ze sobą.
 
-### 4. Wykres rozrzutu: gatunek (kolor) i wyspa (rozmiar punktów)
+## 4. Wykres rozrzutu: gatunek (kolor) i wyspa (rozmiar)
 
-```{r scatter-size-island}
-ggplot(penguins_clean, aes(x = body_mass_g, y = flipper_length_mm, colour = species, size = island)) +
-  geom_point(alpha = 0.75) +
-  scale_colour_brewer(palette = "Dark2") +
+```{r rozrzut-rozmiar}
+ggplot(penguins, aes(x = body_mass_g, y = flipper_length_mm, colour = species, size = island)) +
+  geom_point(alpha = 0.7) +
   labs(
-    title = "Masa ciała a długość płetwy – gatunek (kolor) i wyspa (rozmiar)",
-    x = "Masa ciała [g]",
-    y = "Długość płetwy [mm]",
+    title = "Masa ciała a długość płetwy (kolor: gatunek, rozmiar: wyspa)",
+    x = "Masa ciała (g)",
+    y = "Długość płetwy (mm)",
     colour = "Gatunek",
     size = "Wyspa"
   ) +
-  theme_minimal(base_size = 12)
+  theme_minimal()
 ```
 
-### 5. Wykres rozrzutu: gatunek (kolor) i wyspa (kształt punktów)
+## 5. Wykres rozrzutu: gatunek (kolor) i wyspa (kształt)
 
-```{r scatter-shape-island}
-ggplot(penguins_clean, aes(x = body_mass_g, y = flipper_length_mm, colour = species, shape = island)) +
-  geom_point(alpha = 0.85, size = 2.8) +
-  scale_colour_brewer(palette = "Dark2") +
+```{r rozrzut-ksztalt}
+ggplot(penguins, aes(x = body_mass_g, y = flipper_length_mm, colour = species, shape = island)) +
+  geom_point(size = 2.5, alpha = 0.8) +
   labs(
-    title = "Masa ciała a długość płetwy – gatunek (kolor) i wyspa (kształt)",
-    subtitle = "Kształt lepiej rozróżnia zmienną kategoryczną (wyspę) niż rozmiar punktu",
-    x = "Masa ciała [g]",
-    y = "Długość płetwy [mm]",
+    title = "Masa ciała a długość płetwy (kolor: gatunek, kształt: wyspa)",
+    x = "Masa ciała (g)",
+    y = "Długość płetwy (mm)",
     colour = "Gatunek",
     shape = "Wyspa"
   ) +
-  theme_minimal(base_size = 12)
+  theme_minimal()
 ```
 
 ## Informacje o sesji R
 
-```{r session-info}
+```{r sesja}
 sessionInfo()
 ```
