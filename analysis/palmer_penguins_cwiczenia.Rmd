@@ -1,6 +1,6 @@
 ---
 title: "Palmer Penguins – ćwiczenia 42.6"
-author: "KesLid"
+author: "Piotr Majer"
 date: "`r Sys.Date()`"
 ---
 
