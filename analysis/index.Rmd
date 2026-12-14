@@ -1,5 +1,5 @@
 ---
-title: "Home"
+title: "Zajęcia z R"
 site: workflowr::wflow_site
 output:
   workflowr::wflow_html:
@@ -8,6 +8,10 @@ editor_options:
   chunk_output_type: console
 ---
 
-Welcome to my research website.
+Strona z raportami przygotowanymi w ramach zajęć z programowania w R.
 
-[Raport](test.html)
+## Raporty i podstrony
+
+- [Palmer Penguins – ćwiczenia (42.6)](palmer_penguins_cwiczenia.html)
+- [CV](cv.html)
+- [Raport testowy](test.html)

@@ -1,6 +1,5 @@
 ---
-title: "Untitled"
-output: html_document
+title: "Raport testowy"
 date: "2026-11-24"
 ---
 
